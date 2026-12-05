@@ -1,0 +1,20 @@
+{
+	"name": "@yophon/tau-freehand-cli",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Terminal front end of tau-freehand: one-shot, JSON and a plain interactive mode",
+	"bin": {
+		"tfh": "./src/main.ts"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./package.json": "./package.json"
+	},
+	"dependencies": {
+		"@yophon/tau-ext-provider-openai-responses": "file:../../../tau/packages/ext-provider-openai-responses",
+		"@yophon/tau-freehand-core": "0.0.0",
+		"@yophon/tau-host-node": "file:../../../tau/packages/host-node",
+		"@yophon/tau-kernel": "file:../../../tau/packages/kernel"
+	}
+}

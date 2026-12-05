@@ -1,0 +1,14 @@
+{
+	"name": "@yophon/tau-freehand-core",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "The model-facing side of a FreeHand-style harness, in pure ECMAScript on tau's kernel",
+	"exports": {
+		".": "./src/index.ts",
+		"./package.json": "./package.json"
+	},
+	"dependencies": {
+		"@yophon/tau-kernel": "file:../../../tau/packages/kernel"
+	}
+}

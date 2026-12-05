@@ -1,0 +1,21 @@
+{
+	"name": "tau-freehand-monorepo",
+	"private": true,
+	"type": "module",
+	"version": "0.0.0",
+	"description": "A FreeHand-style harness (one shell, a context the model edits, a meter) on tau's packages",
+	"workspaces": [
+		"packages/*"
+	],
+	"scripts": {
+		"check": "biome check --write --error-on-warnings . && npm run check:types",
+		"check:types": "tsc -p packages/core/tsconfig.json && tsc -p packages/core/tsconfig.test.json && tsc -p packages/cli/tsconfig.json",
+		"test": "node --disable-warning=ExperimentalWarning --test packages/core/test/*.test.ts packages/cli/test/*.test.ts",
+		"tfh": "node --disable-warning=ExperimentalWarning packages/cli/src/main.ts"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.5.15",
+		"@types/node": "22.19.19",
+		"typescript": "5.9.3"
+	}
+}
