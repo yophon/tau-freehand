@@ -5,6 +5,9 @@
 
 设计、和 FreeHand 的差别、验证记录见 [docs/design.md](docs/design.md)。
 
+> **非官方。** 这是独立实现，不属于 FreeHand，与 Microsoft 无关，也未经其认可。
+> *Unofficial: an independent project, not part of FreeHand and not affiliated with or endorsed by Microsoft.*
+
 > **没有沙箱，也没有审批**：模型的命令以你的身份运行，能碰到你能碰的一切。不信任的代码放进容器或虚拟机里跑。
 > FreeHand 自己的结果是：这种做法要配前沿模型才划算，次一档的模型用传统 harness 反而更好。
 
