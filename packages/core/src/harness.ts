@@ -3,7 +3,8 @@
 //                  a rejected request built from an edit reverts it and asks the host for one more run
 //   turn_end     — adopt an edit made during the turn, attach notes and the meter to the last tool result, save
 //   context      — adopt an edit made between turns, repair tool pairs, save, and send the transcript as is
-//   session_before_compact — cancelled: the model manages its own context (FreeHand's default)
+// tau compacts only when the host installs a compactor (tau P67); the harness installs none, so the
+// model manages its own context (FreeHand's default).
 import type {
 	AgentMessage,
 	AgentOptions,
@@ -66,7 +67,7 @@ export interface FreehandSession {
 	/** True when an existing transcript was loaded. */
 	readonly resumed: boolean;
 	/** The Agent settings FreeHand's contract needs; spread into `new Agent({...})`. */
-	agentOptions(): Pick<AgentOptions, "systemPrompt" | "tools" | "permissionMode" | "toolExecution" | "compaction">;
+	agentOptions(): Pick<AgentOptions, "systemPrompt" | "tools" | "toolExecution">;
 	/** After a run: true once when a rejected edit was reverted and the model should get another request (`agent.resume()`). */
 	takeRerun(): boolean;
 	/** Write the transcript and meta.json. */
@@ -238,7 +239,6 @@ export async function openFreehand(options: FreehandOptions): Promise<FreehandSe
 				return undefined;
 			});
 			api.on("context", async () => ({ messages: await onContext() }));
-			api.on("session_before_compact", () => ({ cancel: true }));
 			api.on("agent_settled", async () => {
 				await flush();
 			});
@@ -261,10 +261,9 @@ export async function openFreehand(options: FreehandOptions): Promise<FreehandSe
 		agentOptions: () => ({
 			systemPrompt,
 			tools,
-			// FreeHand has no approval step and no sandbox: the boundary is drawn around the process.
-			permissionMode: "bypass",
+			// No policy: FreeHand has no approval step and no sandbox, and tau with no policy allows every
+			// call (tau P66); the boundary is drawn around the process.
 			toolExecution: "sequential",
-			compaction: { enabled: false },
 		}),
 		takeRerun() {
 			const value = rerun;

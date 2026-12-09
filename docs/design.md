@@ -16,7 +16,7 @@ FreeHand 模型侧的五件事（从源码 `src/freehand/runtime/agent.py`、`pr
 | 2 | 只有一个 `bash(command, timeout_s?)`；超时 1–86400 秒由模型定，缺省 120；长任务模型自己 `nohup … &` | 照做（`core/src/bash-tool.ts`），同一批调用按顺序执行 |
 | 3 | 完整输出写进 `log/outputs/t<轮>_c<序>.txt`，进上下文的部分超过 4 万字符掐中间并附文件路径 | 照做，边跑边写文件 |
 | 4 | 上下文就是 `transcript.json`，模型用 bash 改；文件变了就采纳；API 拒收则退回上一份被接受的版本并告诉模型 | 照做，机制见 §4 |
-| 5 | 每轮之后追加一行计量；自动压缩默认关 | 照做，见 §5；tau 的压缩一律取消（含上下文溢出时的自动压缩） |
+| 5 | 每轮之后追加一行计量；自动压缩默认关 | 照做，见 §5；不给 tau 装压缩器（tau P67 起压缩是可选的压缩器），tau 就不会压缩，上下文溢出时也不会 |
 
 ## 2. 为什么不用现成的
 
@@ -74,13 +74,13 @@ packages/cli    @yophon/tau-freehand-cli  Node：tfh 命令
 - 会话放在 `~/.tau-freehand/sessions/<id>/`（`--home` 或 `TFH_HOME` 可改）：`transcript.json`、`.state/transcript.last_good.json`、`meta.json`（计量和计数）、`session.json`（目录、模型）、`log/outputs/`、`log/journal.jsonl`（编辑、退回、模型错误）。
 - 命令的环境变量：继承本进程的，去掉模型 key 所在的变量，加上 `TFH_SESSION`（会话目录）。
 
-**不做**：审批和权限（Agent 用 `permissionMode: "bypass"`）；MCP、子代理、技能、记忆、LSP；自动压缩；TUI、网页、桌面端；没有 bash 时退回 PowerShell（直接报错退出）。
+**不做**：审批和权限（不给 Agent 传策略，tau P66 起这就是全部放行）；MCP、子代理、技能、记忆、LSP；自动压缩；TUI、网页、桌面端；没有 bash 时退回 PowerShell（直接报错退出）。
 
 **还没做，FreeHand 有的**：交互模式下要求模型汇报进度的提示词（FreeHand 可选）；读取项目的 AGENTS.md；回合级撤销；HTML 导出。
 
 ## 7. 验证记录（2026-12-05）
 
-**离线测试**（`npm test`，29 个，脚本化 transport，命令走真 bash）：bash 工具的输出、退出码、超时杀进程、超时参数越界、长输出截断、含盘符路径的命令仍走 bash；计量格式；上下文文件的解析校验和配对补齐；轮内编辑采纳、拒收退回并重跑、坏文件不采纳、轮间人手编辑采纳、续接；上下文溢出时 tau 不做压缩（附对照组：不挂本扩展时 tau 会发摘要请求）；CLI 的参数、`-p` 输出分流、`--json`、`-c`、出错退出码、key 不进命令环境。`npm run check`（biome + 三套 tsc）干净。
+**离线测试**（`npm test`，29 个，脚本化 transport，命令走真 bash）：bash 工具的输出、退出码、超时杀进程、超时参数越界、长输出截断、含盘符路径的命令仍走 bash；计量格式；上下文文件的解析校验和配对补齐；轮内编辑采纳、拒收退回并重跑、坏文件不采纳、轮间人手编辑采纳、续接；上下文溢出时 tau 不做压缩、这一轮以溢出错误结束（附对照组：装上压缩器时 tau 会压缩并重跑这一轮）；CLI 的参数、`-p` 输出分流、`--json`、`-c`、出错退出码、key 不进命令环境。`npm run check`（biome + 三套 tsc）干净。
 
 **真模型**（Windows 11，Git Bash 5.3.15）：
 

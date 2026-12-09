@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { Agent, TauError } from "@yophon/tau-kernel";
+import { Agent, type Compactor, TauError } from "@yophon/tau-kernel";
 import { bashCall, fail, reply, rig, run, scripted, texts } from "./helpers.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8")) as { items: { role: string }[] };
@@ -166,32 +166,34 @@ describe("resume", () => {
 describe("context overflow", () => {
 	const overflow = () => fail(new TauError("http_error", "HTTP 400: prompt is too long: 300000 tokens"));
 
-	it("without the harness, tau would summarize the log (the control for the next test)", async () => {
-		const { transport, requests } = scripted([
-			bashCall("c1", "echo one"),
-			reply("first"),
-			overflow(),
-			reply("summary"),
-		]);
+	it("with a compactor installed, tau would compact and run the turn again (the control for the next test)", async () => {
+		const { transport, requests } = scripted([bashCall("c1", "echo one"), reply("first"), overflow(), reply("again")]);
+		let compacted = 0;
+		const compactor: Compactor<string> = {
+			prepare: (path) => path.at(-1)?.id,
+			compact: async (firstKeptEntryId) => {
+				compacted++;
+				return { summary: "summary", firstKeptEntryId, tokensBefore: 0 };
+			},
+		};
 		const agent = new Agent({
 			config: { baseUrl: "https://unused.test/v1", model: "fake" },
 			transport,
 			retry: { enabled: false },
 			tools: [],
-			compaction: { enabled: false, keepRecentTokens: 1 },
+			compactor,
 		});
 		for (const prompt of ["first", "second"]) {
 			for await (const _ of agent.prompt(prompt)) {
 				// drain
 			}
 		}
-		assert.ok(requests.length >= 4, `expected a summary request, got ${requests.length} requests`);
+		assert.equal(compacted, 1, "the overflow went to the compactor");
+		assert.equal(requests.length, 4, "the turn ran again after compacting");
 	});
 
-	it("does not let tau compact behind the model's back: no summary request, the run ends with the error", async () => {
-		const r = await rig([bashCall("c1", "echo one"), reply("first"), overflow(), reply("unused")], {
-			agent: { compaction: { enabled: false, keepRecentTokens: 1 } },
-		});
+	it("installs no compactor, so tau never compacts behind the model's back: the run ends with the error", async () => {
+		const r = await rig([bashCall("c1", "echo one"), reply("first"), overflow(), reply("unused")]);
 		await run(r, "first");
 		await run(r, "second");
 		assert.equal(r.requests.length, 3, "no summary call and no second attempt");
