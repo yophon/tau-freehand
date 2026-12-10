@@ -3,7 +3,7 @@
 //                  a rejected request built from an edit reverts it and asks the host for one more run
 //   turn_end     — adopt an edit made during the turn, attach notes and the meter to the last tool result, save
 //   context      — adopt an edit made between turns, repair tool pairs, save, and send the transcript as is
-// tau compacts only when the host installs a compactor (tau P67); the harness installs none, so the
+// tau compacts only when the host installs compaction (tau P74: @yophon/tau-ext-compaction); the harness installs none, so the
 // model manages its own context (FreeHand's default).
 import type {
 	AgentMessage,

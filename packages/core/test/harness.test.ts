@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { Agent, type Compactor, TauError } from "@yophon/tau-kernel";
+import { type Compactor, createCompaction } from "@yophon/tau-ext-compaction";
+import { Agent, ExtensionRegistry, TauError } from "@yophon/tau-kernel";
 import { bashCall, fail, reply, rig, run, scripted, texts } from "./helpers.ts";
 
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8")) as { items: { role: string }[] };
@@ -166,7 +167,7 @@ describe("resume", () => {
 describe("context overflow", () => {
 	const overflow = () => fail(new TauError("http_error", "HTTP 400: prompt is too long: 300000 tokens"));
 
-	it("with a compactor installed, tau would compact and run the turn again (the control for the next test)", async () => {
+	it("with compaction installed (tau's ext-compaction), it would compact and run the turn again (the control for the next test)", async () => {
 		const { transport, requests } = scripted([bashCall("c1", "echo one"), reply("first"), overflow(), reply("again")]);
 		let compacted = 0;
 		const compactor: Compactor<string> = {
@@ -181,7 +182,7 @@ describe("context overflow", () => {
 			transport,
 			retry: { enabled: false },
 			tools: [],
-			compactor,
+			extensions: await ExtensionRegistry.load([createCompaction({ policy: compactor }).extension]),
 		});
 		for (const prompt of ["first", "second"]) {
 			for await (const _ of agent.prompt(prompt)) {

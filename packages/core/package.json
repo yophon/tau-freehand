@@ -10,5 +10,8 @@
 	},
 	"dependencies": {
 		"@yophon/tau-kernel": "file:../../../tau/packages/kernel"
+	},
+	"devDependencies": {
+		"@yophon/tau-ext-compaction": "file:../../../tau/packages/ext-compaction"
 	}
 }
