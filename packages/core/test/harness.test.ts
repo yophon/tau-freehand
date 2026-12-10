@@ -177,7 +177,7 @@ describe("context overflow", () => {
 			},
 		};
 		const agent = new Agent({
-			config: { baseUrl: "https://unused.test/v1", model: "fake" },
+			model: { id: "fake", provider: "openai-compat", api: "openai-completions" },
 			transport,
 			retry: { enabled: false },
 			tools: [],

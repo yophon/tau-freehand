@@ -12,9 +12,9 @@
 		"./package.json": "./package.json"
 	},
 	"dependencies": {
-		"@yophon/tau-ext-provider-openai-responses": "file:../../../tau/packages/ext-provider-openai-responses",
 		"@yophon/tau-freehand-core": "0.0.0",
 		"@yophon/tau-host-node": "file:../../../tau/packages/host-node",
-		"@yophon/tau-kernel": "file:../../../tau/packages/kernel"
+		"@yophon/tau-kernel": "file:../../../tau/packages/kernel",
+		"@yophon/tau-providers": "file:../../../tau/packages/providers"
 	}
 }

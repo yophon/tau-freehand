@@ -1,6 +1,5 @@
 import { release } from "node:os";
 import { createInterface } from "node:readline";
-import { createOpenAIResponsesTransport } from "@yophon/tau-ext-provider-openai-responses";
 import { type FreehandSession, openFreehand, toSlashes } from "@yophon/tau-freehand-core";
 import { NodeFileSystem } from "@yophon/tau-host-node";
 import {
@@ -13,6 +12,7 @@ import {
 	messageText,
 	type ThinkingLevel,
 } from "@yophon/tau-kernel";
+import { createOpenAICompatTransport, createOpenAIResponsesTransport } from "@yophon/tau-providers";
 import { type CliArgs, parseArgs, USAGE } from "./args.ts";
 import { type BashLocation, BashShell, locateBash } from "./bash-shell.ts";
 import {
@@ -264,17 +264,25 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
 					{ apiKey: endpoint.apiKey ?? "", model: endpoint.model, baseUrl: endpoint.baseUrl },
 					platform,
 				)
-			: undefined);
+			: createOpenAICompatTransport(
+					{
+						baseUrl: endpoint.baseUrl,
+						...(endpoint.apiKey ? { apiKey: endpoint.apiKey } : {}),
+						model: endpoint.model,
+						api,
+						provider,
+						...(args.contextWindow ? { contextWindow: args.contextWindow } : {}),
+					},
+					platform,
+				));
 	const agent = new Agent({
-		config: {
-			baseUrl: endpoint.baseUrl,
-			...(endpoint.apiKey ? { apiKey: endpoint.apiKey } : {}),
-			model: endpoint.model,
+		model: {
+			id: endpoint.model,
 			api,
 			provider,
 			...(args.contextWindow ? { contextWindow: args.contextWindow } : {}),
 		},
-		...(transport ? { transport } : {}),
+		transport,
 		platform,
 		extensions: await ExtensionRegistry.load([fh.extension]),
 		...(args.thinking ? { thinkingLevel: (args.thinking === "off" ? "none" : args.thinking) as ThinkingLevel } : {}),

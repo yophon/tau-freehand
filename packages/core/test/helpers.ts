@@ -104,7 +104,7 @@ export async function rig(
 	});
 	const { transport, requests } = scripted(turns);
 	const agent = new Agent({
-		config: { baseUrl: "https://unused.test/v1", model: "fake" },
+		model: { id: "fake", provider: "openai-compat", api: "openai-completions" },
 		transport,
 		extensions: await ExtensionRegistry.load([fh.extension]),
 		retry: { enabled: false },
