@@ -12,6 +12,7 @@
 		"./package.json": "./package.json"
 	},
 	"dependencies": {
+		"@yophon/tau-ext-retry": "file:../../../tau/packages/ext-retry",
 		"@yophon/tau-freehand-core": "0.0.0",
 		"@yophon/tau-host-node": "file:../../../tau/packages/host-node",
 		"@yophon/tau-kernel": "file:../../../tau/packages/kernel",

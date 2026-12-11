@@ -42,7 +42,7 @@ packages/cli    @yophon/tau-freehand-cli  Node：tfh 命令
   run.ts         -p、--json、交互模式、会话
 ```
 
-- 用到的 tau 包：`tau-kernel`（Agent 循环、重试、中止）、`tau-host-node`（`NodeFileSystem`、找 Git Bash）、`tau-providers`（OpenAI 兼容 transport，和 `--api responses` 用的 Responses transport）。**tau 一行没改。**
+- 用到的 tau 包：`tau-kernel`（Agent 循环、中止）、`tau-host-node`（`NodeFileSystem`、找 Git Bash）、`tau-providers`（OpenAI 兼容 transport，和 `--api responses` 用的 Responses transport）、`tau-ext-retry`（请求失败后退避重跑；tau P76 起内核不重试，CLI 把它装在注册表最后）。**tau 一行没改。**
 - **没有用 tau 的 `NodeShell`**：它在 Windows 上把"像 Windows 命令"的整条命令交给 cmd.exe，判定条件包括命令里出现盘符路径（`C:/…`）、`.bat`、`%VAR%`、`> nul`。本项目给模型的上下文文件路径正好是 `C:/…`，模型改上下文的命令会被送进 cmd，违背"只有 bash"。所以 CLI 自己实现了 `Shell`：Windows 上用 tau 找到的 Git Bash（`--noprofile --norc -c`，登录 shell 可能 cd 到 `$HOME`），Unix 上 `bash -lc`（同 FreeHand）；超时和中断杀整棵进程树。
 - **依赖方式**：开发期用 `file:../../../tau/packages/*` 链接，Node 24 直接跑 tau 的 `src/*.ts`。对外发布前 tau 得先发新版到 npm（npm 上停在 0.2.0，接口对不上），**未定**。
 

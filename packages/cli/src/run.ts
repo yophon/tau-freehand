@@ -1,5 +1,6 @@
 import { release } from "node:os";
 import { createInterface } from "node:readline";
+import { createRetry, type RetryEvent } from "@yophon/tau-ext-retry";
 import { type FreehandSession, openFreehand, toSlashes } from "@yophon/tau-freehand-core";
 import { NodeFileSystem } from "@yophon/tau-host-node";
 import {
@@ -93,6 +94,9 @@ async function describeMachine(shell: BashShell): Promise<string> {
 	return `${os}; ${bash}; node ${process.version} is available.`;
 }
 
+/** What a run shows: the agent's events and, since tau P76, the retry extension's. */
+type ShownEvent = AgentEvent | RetryEvent;
+
 /** Text written for a person: streamed replies, `$ command` lines, results, the meter. */
 function humanRenderer(io: CliIo, fh: FreehandSession, meter: boolean, headless: boolean) {
 	const replyOut = headless ? io.stderr : io.stdout;
@@ -101,7 +105,7 @@ function humanRenderer(io: CliIo, fh: FreehandSession, meter: boolean, headless:
 		if (midLine) replyOut.write("\n");
 		midLine = false;
 	};
-	return (event: AgentEvent): void => {
+	return (event: ShownEvent): void => {
 		switch (event.type) {
 			case "text_delta":
 				if (headless) return; // A one-shot run prints replies whole, below.
@@ -159,7 +163,7 @@ async function runTask(
 	agent: Agent,
 	fh: FreehandSession,
 	text: string,
-	render: (event: AgentEvent) => void,
+	render: (event: ShownEvent) => void,
 ): Promise<TaskOutcome> {
 	let last: AssistantMessage | undefined;
 	const see = (event: AgentEvent) => {
@@ -275,6 +279,10 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
 					},
 					platform,
 				));
+	// tau P76: the kernel retries nothing; @yophon/tau-ext-retry waits and runs a failed turn again
+	// (registered last), its events shown where the kernel's auto_retry_start used to be.
+	let showRetry: (event: RetryEvent) => void = () => undefined;
+	const retry = createRetry({ onEvent: (event) => showRetry(event) });
 	const agent = new Agent({
 		model: {
 			id: endpoint.model,
@@ -284,7 +292,7 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
 		},
 		transport,
 		platform,
-		extensions: await ExtensionRegistry.load([fh.extension]),
+		extensions: await ExtensionRegistry.load([fh.extension, retry.extension]),
 		...(args.thinking ? { thinkingLevel: (args.thinking === "off" ? "none" : args.thinking) as ThinkingLevel } : {}),
 		...fh.agentOptions(),
 	});
@@ -304,7 +312,8 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
 			});
 		const stop = onInterrupt(() => agent.abort("Interrupted"));
 		const json = (value: unknown) => io.stdout.write(`${JSON.stringify(value)}\n`);
-		const render = args.json ? (event: AgentEvent) => json(event) : humanRenderer(io, fh, args.meter, true);
+		const render = args.json ? (event: ShownEvent) => json(event) : humanRenderer(io, fh, args.meter, true);
+		showRetry = render;
 		if (args.json) json({ type: "session", id, dir, transcript: fh.transcriptPath, resumed: fh.resumed });
 		else io.stderr.write(`${dim(io.stderr, `session ${id} · ${fh.transcriptPath}`)}\n`);
 		let outcome: TaskOutcome;
@@ -333,6 +342,7 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
 
 	// Interactive.
 	const render = humanRenderer(io, fh, args.meter, false);
+	showRetry = render;
 	io.stderr.write(
 		`${dim(io.stderr, `tfh ${VERSION} · ${fh.resumed ? "continuing" : "new"} session ${id} · ${endpoint.model}\ncontext: ${fh.transcriptPath}\nCtrl+C interrupts a reply; on an empty prompt it exits. /exit, /meter, /context.`)}\n`,
 	);

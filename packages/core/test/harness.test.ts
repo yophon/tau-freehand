@@ -180,7 +180,6 @@ describe("context overflow", () => {
 		const agent = new Agent({
 			model: { id: "fake", provider: "openai-compat", api: "openai-completions" },
 			transport,
-			retry: { enabled: false },
 			tools: [],
 			extensions: await ExtensionRegistry.load([createCompaction({ policy: compactor }).extension]),
 		});

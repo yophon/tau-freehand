@@ -107,7 +107,6 @@ export async function rig(
 		model: { id: "fake", provider: "openai-compat", api: "openai-completions" },
 		transport,
 		extensions: await ExtensionRegistry.load([fh.extension]),
-		retry: { enabled: false },
 		...fh.agentOptions(),
 		...options.agent,
 	});
