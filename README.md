@@ -3,6 +3,9 @@
 照 [Microsoft FreeHand](https://github.com/microsoft/FreeHand) 的理念、建在 [tau](https://github.com/yophon/tau) 的包上的 coding agent harness：
 给模型一个 bash、一份它自己能改的上下文文件、每轮一行计量，其余都交给模型决定。
 
+> **已停止维护（2026-12-15）。** 让模型自己管理上下文的这套做法，已经做成 tau 的可选扩展：`@yophon/tau-ext-compaction` 的 `createEditableContext`（见 tau 的[内核导读](https://github.com/yophon/tau/blob/main/docs/kernel.md)「让模型改写整段工作历史」一节）。本仓库不再跟进 tau 的接口变化，代码保留作参考。
+> *No longer maintained: the editable-context approach now lives in tau as an opt-in extension (`createEditableContext` in `@yophon/tau-ext-compaction`). This repository no longer follows tau's API and is kept for reference.*
+
 设计、和 FreeHand 的差别、验证记录见 [docs/design.md](docs/design.md)。
 
 > **非官方。** 这是独立实现，不属于 FreeHand，与 Microsoft 无关，也未经其认可。
